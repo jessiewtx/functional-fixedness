@@ -148,4 +148,4 @@ experiments/exp-1/inputs/*
 .vscode
 experiments/**/data/*
 experiments/**/inputs/*
-experiments/**/figures/*
+experiments/**/figures/*.DS_Store
