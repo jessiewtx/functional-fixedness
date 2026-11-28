@@ -149,3 +149,5 @@ experiments/exp-1/inputs/*
 experiments/**/data/*
 experiments/**/inputs/*
 experiments/**/figures/*.DS_Store
+.DS_Store
+__pycache__/

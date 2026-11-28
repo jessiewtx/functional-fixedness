@@ -25,22 +25,96 @@ def posterior(prior_mean, prior_var, ys, obs_var = 1.0):
     return mean, 1.0 / precision
 
 
-def plan(direct, to_green, theta):
+# def plan(direct, to_green, theta):
+#     """
+#     Compare two routes, return (choice, predicted cost)
+
+#     direct = shortest distance walking from start to goal
+#     to_green = shortest walking distance from start to green tile
+#     theta = estimated walking cost from jump to goal (see fcn above)
+#     """
+
+#     use_green = to_green + 1 + theta
+
+#     if use_green < direct:
+
+#         return "green", use_green
+
+#     return "direct", float(direct)
+
+
+STATES = ['S', 'G', 'L', 'X']
+
+ACTIONS = {
+
+    'S': ["walk-to-goal", "walk-to-green"],
+    'G': ["jump"],
+    'L': ["walk-to-goal"],
+    'X': [],
+
+}
+
+TRANSITIONS = {
+
+    ('S', "walk-to-green"): 'G',
+    ('S', "walk-to-goal"):  'X',
+    ('G', "jump"):          'L',
+    ('L', "walk-to-goal"):  'X',
+
+
+}
+
+
+def abstract_cost(state, action, cost, theta):
     """
-    Compare two routes, return (choice, predicted cost)
-
-    direct = shortest distance walking from start to goal
-    to_green = shortest walking distance from start to green tile
-    theta = estimated walking cost from jump to goal (see fcn above)
+    One transition step
     """
 
-    use_green = to_green + 1 + theta
+    if (state, action) == ("S", "walk-to-green"):
 
-    if use_green < direct:
+        return cost["to_green"]
 
-        return "green", use_green
+    if (state, action) == ("S", "walk-to-goal"):
 
-    return "direct", float(direct)
+        return cost["direct"]
+
+    if (state, action) == ("G", "jump"):
+
+        return 1
+
+    if (state, action) == ("L", "walk-to-goal"):
+
+        return theta
+
+    raise ValueError(f"no cost exists")
+
+
+def abstract_plan(cost, theta, state="S"):
+    """
+    Find cheapest path from a state to X
+    returns (total_cost, [actions])
+    """
+
+    if state == "X":
+        return 0.0, []
+
+    best = None
+
+    for action in ACTIONS[state]:
+
+        next = TRANSITIONS[(state, action)]
+
+        step = abstract_cost(state, action, cost, theta)
+
+        rest_cost, rest_actions = abstract_plan(cost, theta, next)
+
+        total = step + rest_cost
+
+        if best is None or total < best[0]:
+
+            best = (total, [action] + rest_actions)
+
+    return best
 
 
 def measure(rows):
@@ -79,28 +153,30 @@ if __name__ == "__main__":
     print(f"after 4 demos of y={train['to_goal']}: "
           f"theta ~ N({theta:.2f}, {theta_var:.2f})\n")
 
-    models = [
-        ("abstract + learned theta",
-         plan(test["direct"], test["to_green"], theta)),
-        ("abstract + true cost",
-         plan(test["direct"], test["to_green"], test["to_goal"])),
-        ("flat planner (BFS)",
-         ("direct", float(test["direct"]))),
+    def route_name(actions):
+        return "green" if "jump" in actions else "direct"
+
+    runs = [
+        ("abstract + learned theta", abstract_plan(test, theta)),
+        ("abstract + true cost",     abstract_plan(test, test["to_goal"])),
+        ("flat planner (BFS)",       (float(test["direct"]), ["walk-to-goal"])),
     ]
 
     print(f"{'model':<26}{'chooses':<10}{'predicted':>10}{'realized':>10}")
-    for name, (choice, predicted) in models:
+    for name, (predicted, actions) in runs:
+        choice = route_name(actions)
         realized = test["direct"] if choice == "direct" else test["use_green"]
         print(f"{name:<26}{choice:<10}{predicted:>10.1f}{realized:>10}")
 
-        names = {(1, 0): "right", (-1, 0): "left", (0, 1): "up", (0, -1): "down", "JUMP": "JUMP"}
-        print("\nexecuted route on transfer level:")
-        print("  " + " -> ".join(names[m] for m in test["moves"]))
-        print(f"  {len(test['moves'])} actions, {test['use_green']} time steps "
-            f"(direct would have been {test['direct']})")
+    names = {(1, 0): "right", (-1, 0): "left", (0, 1): "up", (0, -1): "down", "JUMP": "JUMP"}
+    print("\nexecuted route on transfer level:")
+    print("  " + " -> ".join(names[m] for m in test["moves"]))
+    print(f"  {len(test['moves'])} actions, {test['use_green']} time steps "
+        f"(direct would have been {test['direct']})")
 
     print("\ndemos  theta  est. via-green  chooses")
     for n in range(0, 7):
         th, _ = posterior(4.0, 1.0, [train["to_goal"]] * n)
-        choice, _ = plan(test["direct"], test["to_green"], th)
+        _, actions = abstract_plan(test, th)
+        choice = "green" if "jump" in actions else "direct"
         print(f"{n:>5}  {th:>5.2f}  {test['to_green'] + 1 + th:>14.2f}  {choice}")
