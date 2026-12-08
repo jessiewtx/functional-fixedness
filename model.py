@@ -142,6 +142,47 @@ def measure(rows):
         "moves": green_path + ["JUMP"] + goal_path,
     }
 
+# agent learns, written w AI
+def execute_plan(cost, actions, mean, var):
+
+    state = "S"
+    total = 0
+
+    for action in actions:
+
+        next_state = TRANSITIONS[(state, action)]
+
+        if state == "L" and next_state == "X":
+
+            # Observe actual cost after jumping
+            actual = cost["to_goal"]
+
+            # Update belief after reaching goal
+            mean, var = posterior(mean, var, [actual])
+
+        else:
+
+            actual = abstract_cost(state, action, cost, mean)
+
+        total += actual
+        state = next_state
+
+    return total, mean, var
+
+
+def bamdp_episode(cost, mean, var):
+
+    # Plan based on current belief
+    predicted, actions = abstract_plan(cost, mean)
+
+    # Execute and update belief
+    actual, mean, var = execute_plan(
+        cost, actions, mean, var
+    )
+
+    return predicted, actual, actions, mean, var
+
+
 if __name__ == "__main__":
 
     # testcases for inference, made by AI
@@ -180,3 +221,22 @@ if __name__ == "__main__":
         _, actions = abstract_plan(test, th)
         choice = "green" if "jump" in actions else "direct"
         print(f"{n:>5}  {th:>5.2f}  {test['to_green'] + 1 + th:>14.2f}  {choice}")
+
+        print("\nRepeated transfer trials:")
+
+    mean, var = theta, theta_var
+
+    for trial in range(1, 7):
+
+        print(f"\nTrial {trial}")
+        print(f"Initial theta: {mean:.3f}")
+
+        predicted, actual, actions, mean, var = bamdp_episode(
+            test, mean, var
+        )
+
+        print(f"Route: {route_name(actions)}")
+        print(f"Predicted cost: {predicted:.3f}")
+        print(f"Actual cost: {actual}")
+        print(f"Updated theta: {mean:.3f}")
+        print(f"Updated variance: {var:.3f}")
