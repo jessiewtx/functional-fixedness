@@ -1,13 +1,15 @@
-# Rational simplification and rigidity in human planning
+# Modeling Social Role Inference as Functional Fixedness in a Gridworld
 
-Studies of functional fixedness and shifting between different sets of construals during planning.
+Studies of functional fixedness in a simplified, small-scale case of goal-directed gridworld traversal.
 
 ## Overview
 
-This repo is organized into the following high-level directories:
-- `experiments`, which contains the data (zipped), analysis, and modeling files for experiments 1 and 2
-- `construal_shifting`, which is a python package that includes code used for modeling
-- `psiturkapp`, which is the javascript application for the experiments (requires [psiturk](https://psiturk.org/))
+This repo is derived from Mark Ho's code for his 2023 APS article "Rational Simplification and Rigidity in Human Planning". The repo is organized into the following files and directories:
+- `gridworld.py`, which defines the gridworld and allowed moveset
+- `model.py`, which is the agent that is trained and tested to traverse the gridworld
+- `experiments`, which contains a CSV of data collected from human participants relating to path solving 
+- `visualize.py`, which generates visualizations and graphs for the final writeup
+- `figures`, which contains exported figures from 'visualize.py'
 
 ## Set up
 
