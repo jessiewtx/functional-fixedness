@@ -3,7 +3,7 @@ from gridworld import (
 )
 
 
-# estimate expeced num of steps from jump to goal, made with AI help
+# estimate expected num of steps from jump to goal, made with AI help
 # called "theta" later on
 def posterior(prior_mean, prior_var, ys, obs_var = 1.0):
     """

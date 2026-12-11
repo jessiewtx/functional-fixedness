@@ -1,6 +1,5 @@
 # for generating visuals for the final paper
-# because the min page count is very high >.<
-# made by my goat claude code and chatgpt
+# made with the help of claude code and chatgpt
 
 import numpy as np
 import matplotlib.pyplot as plt
