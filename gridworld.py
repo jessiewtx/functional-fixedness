@@ -2,6 +2,15 @@ from collections import deque
 import numpy as np
 
 
+"""
+CONVENTIONS:
+    @ = start
+    $ = goal
+    G = green
+    # = wall
+"""
+
+
 TRAINING = [
     ".........",
     ".........",

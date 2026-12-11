@@ -61,7 +61,6 @@ TRANSITIONS = {
     ('G', "jump"):          'L',
     ('L', "walk-to-goal"):  'X',
 
-
 }
 
 

@@ -140,14 +140,7 @@ cython_debug/
 #project specific
 joblib/
 _old/
-experiments/**/config.json
-experiments/**/*.csv
-**/*.key
-experiments/exp-1/inputs/*
 
 .vscode
-experiments/**/data/*
-experiments/**/inputs/*
-experiments/**/figures/*.DS_Store
 .DS_Store
 __pycache__/
