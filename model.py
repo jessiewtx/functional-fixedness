@@ -1,5 +1,5 @@
 from gridworld import (
-    TRAINING, TRANSFER, RIGHT, parse, jump, bfs, at, at_facing
+    TRAINING, TRANSFER, WALL, GREEN_FAR, RIGHT, parse, jump, bfs, at, at_facing
 )
 
 
@@ -222,7 +222,7 @@ if __name__ == "__main__":
         choice = "green" if "jump" in actions else "direct"
         print(f"{n:>5}  {th:>5.2f}  {test['to_green'] + 1 + th:>14.2f}  {choice}")
 
-        print("\nRepeated transfer trials:")
+    print("\nRepeated transfer trials:")
 
     mean, var = theta, theta_var
 
@@ -240,3 +240,15 @@ if __name__ == "__main__":
         print(f"Actual cost: {actual}")
         print(f"Updated theta: {mean:.3f}")
         print(f"Updated variance: {var:.3f}")
+
+    print("\nlevel comparison (theta = 2.4, learned from training)")
+    print(f"{'level':<12}{'direct':>7}{'green':>7}{'believed':>10}"
+          f"{'model':>8}{'habit':>8}{'optimal':>9}")
+    for lname, rows in [("TRANSFER", TRANSFER), ("WALL", WALL),
+                        ("GREEN_FAR", GREEN_FAR)]:
+        c = measure(rows)
+        believed = c["to_green"] + 1 + theta
+        _, acts = abstract_plan(c, theta)
+        optimal = "green" if c["use_green"] < c["direct"] else "direct"
+        print(f"{lname:<12}{c['direct']:>7}{c['use_green']:>7}{believed:>10.1f}"
+              f"{route_name(acts):>8}{'green':>8}{optimal:>9}")

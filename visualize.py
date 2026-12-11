@@ -6,7 +6,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-from gridworld import TRAINING, TRANSFER
+from gridworld import TRAINING, TRANSFER, WALL, GREEN_FAR
+from gridworld import parse, jump, bfs, at, at_facing, RIGHT, JUMP_LENGTH
 from model import posterior, measure, abstract_plan, bamdp_episode
 
 import logging
@@ -40,6 +41,9 @@ START = "#B4B4FF"
 GREEN = "#008800"
 GOAL = "#FFFF66"
 GRID = "#AAAAAA"
+JUMP_OVER = "#D9F0D9"
+ARROW = "#3B4CA8"
+JUMP_LAND = "#8FCC8F"
 BLUE = "#5555BB"
 RED = "#B94A48"
 GRAY = "#777777"
@@ -128,6 +132,157 @@ def plot_gridworlds():
 
     save(fig, "01_gridworlds")
 
+
+def plot_stimuli():
+    """
+    Bare grid images for human data collection.
+    One file per level, no titles and no step counts.
+    """
+
+    LEVELS = {
+        # rows, panel letter, draw the jump landing?
+        "training": (TRAINING[1:], "", True),
+        "transfer": (TRANSFER, "B", False),
+        "wall": (WALL, "C", False),
+        "green_far": (GREEN_FAR, "D", False),
+    }
+
+    out = OUT / "stimuli"
+    out.mkdir(exist_ok=True)
+
+    colors = {
+        "@": START,
+        "G": GREEN,
+        "$": GOAL,
+        "#": "#555555",
+        ".": "white",
+    }
+
+    labels = {"@": "S", "G": "G", "$": "X"}
+
+    cell = 0.40   # inches per tile
+
+    for name, (rows, letter, show_jump) in LEVELS.items():
+
+        h = len(rows)
+        w = len(rows[0])
+
+        fig, ax = plt.subplots(figsize=(w * cell, h * cell))
+
+        for r, row in enumerate(rows):
+            for c, tile in enumerate(row):
+
+                y = h - r - 1
+
+                ax.add_patch(plt.Rectangle(
+                    (c, y), 1, 1,
+                    facecolor=colors.get(tile, "white"),
+                    edgecolor=GRID,
+                    linewidth=0.7,
+                ))
+
+                if tile in labels:
+                    ax.text(
+                        c + 0.5, y + 0.5,
+                        labels[tile],
+                        ha="center", va="center",
+                        fontweight="bold",
+                        color="white" if tile == "G" else "black",
+                    )
+
+        if show_jump:
+
+            tiles, start, goal, green = parse(rows)
+
+            landing = jump(tiles, (green[0], green[1], RIGHT))
+
+            if landing is not None:
+
+                # cells the jump passes over: light green wash
+                for k in range(1, JUMP_LENGTH):
+
+                    ax.add_patch(plt.Rectangle(
+                        (green[0] + k, green[1]), 1, 1,
+                        facecolor=JUMP_OVER,
+                        edgecolor=GRID,
+                        linewidth=0.7,
+                    ))
+
+                # the cell it lands on: solid, outlined
+                ax.add_patch(plt.Rectangle(
+                    (landing[0], landing[1]), 1, 1,
+                    facecolor=JUMP_LAND,
+                    edgecolor=GREEN,
+                    linewidth=2.5,
+                ))
+
+                # the jump itself: one arc, same style, spanning the whole hop
+                ax.annotate(
+                    "",
+                    xy=(landing[0] + 0.5, landing[1] + 0.80),
+                    xytext=(green[0] + 0.5, green[1] + 0.80),
+                    arrowprops=dict(
+                        arrowstyle="-|>",
+                        color=ARROW,
+                        lw=1.2,
+                        mutation_scale=9,
+                        connectionstyle="arc3,rad=-0.30",
+                        shrinkA=1,
+                        shrinkB=1,
+                    ),
+                    annotation_clip=False,
+                )
+
+                # one arrow per walked step
+                def walk(x, y, moves):
+                    for d in moves:
+                        nx, ny = x + d[0], y + d[1]
+                        ax.annotate(
+                            "",
+                            xy=(nx + 0.5, ny + 0.80),
+                            xytext=(x + 0.5, y + 0.80),
+                            arrowprops=dict(
+                                arrowstyle="-|>",
+                                color=ARROW,
+                                lw=1.2,
+                                mutation_scale=9,
+                                connectionstyle="arc3,rad=-0.45",
+                                shrinkA=1,
+                                shrinkB=1,
+                            ),
+                            annotation_clip=False,
+                        )
+                        x, y = nx, ny
+
+                s0 = (start[0], start[1], RIGHT)
+                _, to_green = bfs(tiles, s0, at_facing(green, RIGHT))
+                _, to_goal = bfs(tiles, landing, at(goal))
+
+                walk(start[0], start[1], to_green)
+                walk(landing[0], landing[1], to_goal)
+
+        ax.set_xlim(0, w)
+        ax.set_ylim(0, h)
+        ax.set_aspect("equal")
+        ax.axis("off")
+
+        if letter:
+            ax.set_title(
+                letter,
+                loc="left",
+                fontweight="bold",
+                fontsize=14,
+                pad=4,
+            )
+
+        fig.savefig(
+            out / f"{name}.png",
+            bbox_inches="tight",
+            pad_inches=0.02,
+            dpi=300,
+        )
+
+        plt.close(fig)
 
 
 def plot_abstract_mdp():
@@ -652,6 +807,7 @@ def plot_fixedness_heatmap():
 if __name__ == "__main__":
 
     plot_gridworlds()
+    plot_stimuli()
     plot_abstract_mdp()
     plot_beliefs()
     plot_acquisition()
